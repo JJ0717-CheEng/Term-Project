@@ -1,139 +1,81 @@
+"""Thermodynamic equilibrium model for the Haber-Bosch reaction.
 
+Reaction basis: N2 + 3 H2 <-> 2 NH3
+Feed basis: 1 mol N2 + 3 mol H2, initially no NH3.
+Ideal-gas fugacity approximation and constant reaction heat-capacity change.
+"""
 import numpy as np
 from scipy.optimize import brentq
 
-# ==========================================
-# 1. Thermodynamic Parameters
-# ==========================================
-
-R = 8.314462618          # Gas constant (J/mol/K)
-P_STANDARD = 1.0         # Standard pressure (bar)
-
-# Approximate standard reaction properties at 298.15 K
-DELTA_H = -91880         # Reaction enthalpy (J/mol reaction)
-DELTA_S = -198.11        # Reaction entropy (J/mol/K)
-
-T_REF = 298.15
+R = 8.314462618              # J mol^-1 K^-1
+P_STANDARD = 1.0             # bar
+T_REF = 298.15                # K
+DELTA_H_REF = -91_880.0       # J mol^-1 reaction, at T_REF
+DELTA_S_REF = -198.11         # J mol^-1 K^-1 reaction, at T_REF
+# Approximate standard molar heat capacities near room temperature (J mol^-1 K^-1)
+CP_N2 = 29.1
+CP_H2 = 28.8
+CP_NH3 = 35.1
+DELTA_CP = 2 * CP_NH3 - CP_N2 - 3 * CP_H2
 
 
-# ==========================================
-# 2. Equilibrium Constant
-# ==========================================
+def calculate_reaction_properties(T):
+    """Return approximate reaction enthalpy and entropy at T (J/mol, J/mol/K).
+
+    Kirchhoff corrections use a constant Delta Cp approximation.
+    """
+    if not np.isfinite(T) or T <= 0:
+        raise ValueError("Temperature must be a positive finite value in K.")
+    delta_h = DELTA_H_REF + DELTA_CP * (T - T_REF)
+    delta_s = DELTA_S_REF + DELTA_CP * np.log(T / T_REF)
+    return delta_h, delta_s
+
 
 def calculate_kp(T):
-    """
-    Calculate equilibrium constant using
-    the van't Hoff equation.
+    """Dimensionless equilibrium constant using corrected van't Hoff relation."""
+    delta_h, delta_s = calculate_reaction_properties(T)
+    ln_kp = delta_s / R - delta_h / (R * T)
+    # Avoid silent numerical overflow/underflow outside a meaningful range.
+    if ln_kp > 700 or ln_kp < -700:
+        raise ValueError("Temperature gives an out-of-range equilibrium constant.")
+    return float(np.exp(ln_kp))
 
-    Parameters:
-        T: Temperature (K)
-
-    Returns:
-        Kp: Dimensionless equilibrium constant
-    """
-
-    if T <= 0:
-        raise ValueError("Temperature must be positive.")
-
-    ln_kp = (
-        DELTA_S / R
-        - DELTA_H / (R * T)
-    )
-
-    return np.exp(ln_kp)
-
-
-# ==========================================
-# 3. Reaction Quotient
-# ==========================================
 
 def calculate_log_q(xi, P):
+    """Log reaction quotient for ideal gases at reaction extent xi.
+
+    Partial pressures are divided by the 1 bar standard pressure, so Qp is
+    dimensionless. The admissible extent is 0 < xi < 1 mol reaction.
     """
-    Calculate the logarithm of reaction quotient.
-
-    Initial feed:
-        N2 = 1 mol
-        H2 = 3 mol
-        NH3 = 0 mol
-    """
-
-    if not 0 < xi < 1:
-        raise ValueError("Reaction extent must be between 0 and 1.")
-
-    if P <= 0:
-        raise ValueError("Pressure must be positive.")
-
-    n_n2 = 1 - xi
-    n_h2 = 3 - 3 * xi
-    n_nh3 = 2 * xi
-
+    if not np.isfinite(xi) or not 0 < xi < 1:
+        raise ValueError("Reaction extent must satisfy 0 < xi < 1.")
+    if not np.isfinite(P) or P <= 0:
+        raise ValueError("Pressure must be a positive finite value in bar.")
+    n_n2, n_h2, n_nh3 = 1 - xi, 3 - 3 * xi, 2 * xi
     n_total = n_n2 + n_h2 + n_nh3
-
-    y_n2 = n_n2 / n_total
-    y_h2 = n_h2 / n_total
-    y_nh3 = n_nh3 / n_total
-
-    # Dimensionless partial pressures
+    y_n2, y_h2, y_nh3 = n_n2/n_total, n_h2/n_total, n_nh3/n_total
     p_n2 = y_n2 * P / P_STANDARD
     p_h2 = y_h2 * P / P_STANDARD
     p_nh3 = y_nh3 * P / P_STANDARD
+    return float(2*np.log(p_nh3) - np.log(p_n2) - 3*np.log(p_h2))
 
-    log_q = (
-        2 * np.log(p_nh3)
-        - np.log(p_n2)
-        - 3 * np.log(p_h2)
-    )
-
-    return log_q
-
-
-# ==========================================
-# 4. Solve Chemical Equilibrium
-# ==========================================
 
 def calculate_equilibrium(T, P):
-    """
-    Calculate equilibrium reaction extent.
-
-    Parameters:
-        T: Temperature (K)
-        P: Total pressure (bar)
-
-    Returns:
-        xi_eq: Equilibrium reaction extent
-    """
-
-    kp = calculate_kp(T)
-    log_kp = np.log(kp)
-
-    def equilibrium_equation(xi):
+    """Solve Qp=Kp for equilibrium reaction extent (mol reaction per feed basis)."""
+    if not np.isfinite(P) or P <= 0:
+        raise ValueError("Pressure must be a positive finite value in bar.")
+    log_kp = np.log(calculate_kp(T))
+    def residual(xi):
         return calculate_log_q(xi, P) - log_kp
+    return float(brentq(residual, 1e-12, 1 - 1e-12))
 
-    xi_eq = brentq(
-        equilibrium_equation,
-        1e-12,
-        1 - 1e-12
-    )
-
-    return xi_eq
-
-
-# ==========================================
-# 5. Test the Model
-# ==========================================
 
 if __name__ == "__main__":
-
-    T = 700       # K
-    P = 200       # bar
-
-    kp = calculate_kp(T)
+    T, P = 700.0, 200.0
     xi = calculate_equilibrium(T, P)
-
     print("=== Haber-Bosch Equilibrium Model ===")
-    print(f"Temperature: {T} K")
-    print(f"Pressure: {P} bar")
-    print(f"Equilibrium constant Kp: {kp:.6e}")
-    print(f"Equilibrium extent: {xi:.6f}")
-    print(f"Nitrogen conversion: {xi * 100:.2f}%")
-    print(f"Ammonia produced: {2 * xi:.6f} mol")
+    print(f"Temperature: {T:.1f} K | Pressure: {P:.1f} bar")
+    print(f"Delta Cp: {DELTA_CP:.2f} J/(mol reaction K)")
+    print(f"Kp: {calculate_kp(T):.6e}")
+    print(f"Equilibrium N2 conversion: {xi*100:.2f}%")
+    print(f"Equilibrium NH3: {2*xi:.6f} mol per stated feed basis")
