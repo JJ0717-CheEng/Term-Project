@@ -14,8 +14,8 @@ $$
 
 最佳化目標：
 
-1. **最大化氨單程生成量**（mol NH$_3$ per feed basis）。
-2. **最小化單位氨產量估算能耗**（kJ/mol NH$_3$）。
+1. **最大化氨單程生成量**（mol NH₃ per feed basis）。
+2. **最小化單位氨產量估算能耗**（kJ/mol NH₃）。
 
 > **模型範圍聲明：** 本程式為課程專題使用的簡化數值模型，並非經工業數據驗證的完整製程模擬器。模型採理想氣體假設、固定熱容量近似及現象式接近平衡動力學；動力學參數為示範值。能源模型只估算理想等溫可逆壓縮功與進料顯熱，未納入實際壓縮機效率、反應熱回收、循環氣體、設備散熱及完整流程配置。因此結果適合用於比較此模型設定下的操作趨勢，不應直接作為工廠設計或操作依據。
 
@@ -66,9 +66,11 @@ $$
 $$
 \Delta C_p=2C_{p,NH_3}-C_{p,N_2}-3C_{p,H_2}
 $$
+
 $$
 \Delta H^\circ(T)=\Delta H^\circ(T_{ref})+\Delta C_p(T-T_{ref})
 $$
+
 $$
 \Delta S^\circ(T)=\Delta S^\circ(T_{ref})+\Delta C_p\ln(T/T_{ref})
 $$
@@ -86,7 +88,7 @@ $$
 Arrhenius 有效速率常數：
 
 $$
-k(T)=A_{eff}\exp\left(-\frac{E_{a,eff}}{RT}\right)
+k(T)=A_{\mathrm{eff}}\exp\left(-\frac{E_{a,\mathrm{eff}}}{RT}\right)
 $$
 
 接近平衡的現象模型：
@@ -101,7 +103,7 @@ $$
 \xi_{out}=\xi_{eq}\left(1-e^{-k\tau}\right)
 $$
 
-其中 $A_{eff}=1.0\times10^6$ s$^{-1}$、$E_{a,eff}=100000$ J/mol、$\tau=60$ s 為本專題的示範設定。此模型用於描述反應進度逐漸接近平衡的現象，並非已驗證的工業鐵觸媒完整速率式；參數不可解讀為實際工業觸媒的實驗常數。
+其中 $A_{\mathrm{eff}}=1.0\times10^6\ \mathrm{s^{-1}}$、$E_{a,\mathrm{eff}}=100000\ \mathrm{J/mol}$、$\tau=60\ \mathrm{s}$ 為本專題的示範設定。此模型用於描述反應進度逐漸接近平衡的現象，並非已驗證的工業鐵觸媒完整速率式；參數不可解讀為實際工業觸媒的實驗常數。
 
 ### 3.4 能源估算模型
 
@@ -127,7 +129,7 @@ $$
 E_{specific}=\frac{W_{comp}+Q_{heat}}{n_{NH_3}}\times10^{-3}
 $$
 
-其中分子以 J 為單位，結果換算為 kJ/mol NH$_3$。若氨生成量為零，該能耗無定義，程式會拒絕進行除法。
+其中分子以 J 為單位，結果換算為 kJ/mol NH₃。若氨生成量為零，該能耗無定義，程式會拒絕進行除法。
 
 ### 3.5 多目標最佳化與 Pareto 解
 
@@ -170,7 +172,7 @@ Term-Project-main/
 | `optimization_results.csv` | 所有搜尋條件的計算結果 | 數值結果 |
 | `pareto_results.csv` | 非支配操作條件 | 最佳化結果 |
 | `operating_map.png` | 溫度、壓力與氨生成量的關係圖 | 結果視覺化 |
-| `pareto_front.png` | 氨生成量與單位能耗的取捨圖 | 結果視覺化 |
+| `pareto_front.png` | 氨生成量與單位能耗的取捨圖 | 最佳化結果 |
 
 ## 5. 安裝與執行
 
@@ -216,8 +218,8 @@ python -m models.energy
 | 壓力網格 | 21 點 |
 | 總操作條件 | 441 組 |
 | 停留時間 | 60 s |
-| $A_{eff}$ | $1.0\times10^6$ s$^{-1}$ |
-| $E_{a,eff}$ | 100000 J/mol |
+| $A_{\mathrm{eff}}$ | $1.0\times10^6\ \mathrm{s^{-1}}$ |
+| $E_{a,\mathrm{eff}}$ | $100000\ \mathrm{J/mol}$ |
 
 ### 6.2 能源模型單點測試
 
@@ -229,7 +231,7 @@ python -m models.energy
 | Heating duty | 46,413.6750 J |
 | Total energy | 98,950.8793 J |
 | Ammonia produced | 0.767454 mol |
-| Specific energy | 128.9339 kJ/mol NH$_3$ |
+| Specific energy | 128.9339 kJ/mol NH₃ |
 
 ### 6.3 完整最佳化測試
 
@@ -238,7 +240,7 @@ python -m models.energy
 - 總計算條件：441 組
 - Pareto 解：2 組
 
-| Temperature (K) | Pressure (bar) | Ammonia produced (mol) | Nitrogen conversion (%) | Specific energy (kJ/mol NH$_3$) |
+| Temperature (K) | Pressure (bar) | Ammonia produced (mol) | Nitrogen conversion (%) | Specific energy (kJ/mol NH₃) |
 |---:|---:|---:|---:|---:|
 | 700 | 300 | 0.901771 | 45.088529 | 114.188026 |
 | 710 | 300 | 0.911705 | 45.585245 | 114.210641 |
