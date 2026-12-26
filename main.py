@@ -5,8 +5,8 @@ from models.optimization import generate_results, find_pareto_front
 from models.visualization import plot_pareto_front, plot_operating_map
 
 ROOT = Path(__file__).resolve().parent
-T_RANGE = np.linspace(600.0, 800.0, 21)  # K
-P_RANGE = np.linspace(100.0, 300.0, 21)  # bar
+T_RANGE = np.arange(600.0, 800.0 + 0.25, 0.5)  # K
+P_RANGE = np.linspace(100.0, 300.0, 41)  # bar
 TAU = 60.0                               # s
 A_EFF = 1.0e6                            # s^-1, illustrative effective parameter
 EA_EFF = 100000.0                        # J/mol, illustrative effective parameter
