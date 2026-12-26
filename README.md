@@ -8,14 +8,14 @@
 
 反應式：
 
-\[
+$$
 \mathrm{N_2(g)+3H_2(g)\rightleftharpoons 2NH_3(g)}
-\]
+$$
 
 最佳化目標：
 
-1. **最大化氨單程生成量**（mol NH\(_3\) per feed basis）。
-2. **最小化單位氨產量估算能耗**（kJ/mol NH\(_3\)）。
+1. **最大化氨單程生成量**（mol NH$_3$ per feed basis）。
+2. **最小化單位氨產量估算能耗**（kJ/mol NH$_3$）。
 
 > **模型範圍聲明：** 本程式為課程專題使用的簡化數值模型，並非經工業數據驗證的完整製程模擬器。模型採理想氣體假設、固定熱容量近似及現象式接近平衡動力學；動力學參數為示範值。能源模型只估算理想等溫可逆壓縮功與進料顯熱，未納入實際壓縮機效率、反應熱回收、循環氣體、設備散熱及完整流程配置。因此結果適合用於比較此模型設定下的操作趨勢，不應直接作為工廠設計或操作依據。
 
@@ -32,102 +32,102 @@
 
 ### 3.1 物料基準與反應進度
 
-以 1 mol 氮氣及 3 mol 氫氣作為進料基準，初始不含氨。令反應進度為 \(\xi\)（mol reaction）：
+以 1 mol 氮氣及 3 mol 氫氣作為進料基準，初始不含氨。令反應進度為 $\xi$（mol reaction）：
 
-\[
+$$
 n_{N_2}=1-\xi,\qquad n_{H_2}=3-3\xi,\qquad n_{NH_3}=2\xi
-\]
+$$
 
 總莫耳數為：
 
-\[
+$$
 n_{total}=4-2\xi
-\]
+$$
 
-因此氮氣單程轉化率為 \(100\xi\%\)，氨生成量為 \(2\xi\) mol。此處的氨生成量是以指定進料基準計算，並非每莫耳總進料的產率。
+因此氮氣單程轉化率為 $100\xi\%$，氨生成量為 $2\xi$ mol。此處的氨生成量是以指定進料基準計算，並非每莫耳總進料的產率。
 
 ### 3.2 化學平衡模型
 
 假設氣體為理想氣體，分壓為：
 
-\[
+$$
 p_i=y_iP
-\]
+$$
 
 以 1 bar 為標準壓力，平衡常數採無因次形式：
 
-\[
+$$
 K_p=\frac{(p_{NH_3}/P^\circ)^2}
 {(p_{N_2}/P^\circ)(p_{H_2}/P^\circ)^3}
-\]
+$$
 
-反應標準焓與熵的溫度修正採固定 \(\Delta C_p\) 近似：
+反應標準焓與熵的溫度修正採固定 $\Delta C_p$ 近似：
 
-\[
+$$
 \Delta C_p=2C_{p,NH_3}-C_{p,N_2}-3C_{p,H_2}
-\]
-\[
+$$
+$$
 \Delta H^\circ(T)=\Delta H^\circ(T_{ref})+\Delta C_p(T-T_{ref})
-\]
-\[
+$$
+$$
 \Delta S^\circ(T)=\Delta S^\circ(T_{ref})+\Delta C_p\ln(T/T_{ref})
-\]
+$$
 
 再由：
 
-\[
+$$
 \ln K_p(T)=\frac{\Delta S^\circ(T)}{R}-\frac{\Delta H^\circ(T)}{RT}
-\]
+$$
 
-計算平衡常數，並以數值求根方式求解 \(Q_p(\xi,P)=K_p(T)\)。程式使用的參考值為 \(T_{ref}=298.15\) K、\(\Delta H^\circ(T_{ref})=-91880\) J/mol reaction、\(\Delta S^\circ(T_{ref})=-198.11\) J/(mol reaction·K)。熱容量採近似常數：\(C_{p,N_2}=29.1\)、\(C_{p,H_2}=28.8\)、\(C_{p,NH_3}=35.1\) J/(mol·K)，因此 \(\Delta C_p=-45.30\) J/(mol reaction·K)。熱化學參考值可追溯至 NIST Chemistry WebBook 所列氣相標準生成焓、標準熵與熱容量資料；本程式使用的是簡化及四捨五入後的參數，不是完整 Shomate 溫度函數 [1–3]。
+計算平衡常數，並以數值求根方式求解 $Q_p(\xi,P)=K_p(T)$。程式使用的參考值為 $T_{ref}=298.15$ K、$\Delta H^\circ(T_{ref})=-91880$ J/mol reaction、$\Delta S^\circ(T_{ref})=-198.11$ J/(mol reaction·K)。熱容量採近似常數：$C_{p,N_2}=29.1$、$C_{p,H_2}=28.8$、$C_{p,NH_3}=35.1$ J/(mol·K)，因此 $\Delta C_p=-45.30$ J/(mol reaction·K)。熱化學參考值可追溯至 NIST Chemistry WebBook 所列氣相標準生成焓、標準熵與熱容量資料；本程式使用的是簡化及四捨五入後的參數，不是完整 Shomate 溫度函數 [1–3]。
 
 ### 3.3 簡化反應動力學
 
 Arrhenius 有效速率常數：
 
-\[
+$$
 k(T)=A_{eff}\exp\left(-\frac{E_{a,eff}}{RT}\right)
-\]
+$$
 
 接近平衡的現象模型：
 
-\[
+$$
 \frac{d\xi}{dt}=k(T)(\xi_{eq}-\xi)
-\]
+$$
 
-在停留時間 \(\tau\) 下：
+在停留時間 $\tau$ 下：
 
-\[
+$$
 \xi_{out}=\xi_{eq}\left(1-e^{-k\tau}\right)
-\]
+$$
 
-其中 \(A_{eff}=1.0\times10^6\) s\(^{-1}\)、\(E_{a,eff}=100000\) J/mol、\(\tau=60\) s 為本專題的示範設定。此模型用於描述反應進度逐漸接近平衡的現象，並非已驗證的工業鐵觸媒完整速率式；參數不可解讀為實際工業觸媒的實驗常數。
+其中 $A_{eff}=1.0\times10^6$ s$^{-1}$、$E_{a,eff}=100000$ J/mol、$\tau=60$ s 為本專題的示範設定。此模型用於描述反應進度逐漸接近平衡的現象，並非已驗證的工業鐵觸媒完整速率式；參數不可解讀為實際工業觸媒的實驗常數。
 
 ### 3.4 能源估算模型
 
 **理想等溫可逆壓縮功：**
 
-\[
+$$
 W_{comp}=n_{feed}RT_{in}\ln\left(\frac{P}{P_{in}}\right)
-\]
+$$
 
-其中進料基準 \(n_{feed}=4\) mol、\(T_{in}=298.15\) K、\(P_{in}=1\) bar。
+其中進料基準 $n_{feed}=4$ mol、$T_{in}=298.15$ K、$P_{in}=1$ bar。
 
 **進料顯熱：**
 
-\[
+$$
 Q_{heat}=\sum_i n_iC_{p,i}(T-T_{in})
-\]
+$$
 
 程式使用固定熱容量近似，並以氮氣及氫氣的進料量計算升溫熱負荷；未考慮熱回收。
 
 **單位氨產量估算能耗：**
 
-\[
+$$
 E_{specific}=\frac{W_{comp}+Q_{heat}}{n_{NH_3}}\times10^{-3}
-\]
+$$
 
-其中分子以 J 為單位，結果換算為 kJ/mol NH\(_3\)。若氨生成量為零，該能耗無定義，程式會拒絕進行除法。
+其中分子以 J 為單位，結果換算為 kJ/mol NH$_3$。若氨生成量為零，該能耗無定義，程式會拒絕進行除法。
 
 ### 3.5 多目標最佳化與 Pareto 解
 
@@ -216,12 +216,12 @@ python -m models.energy
 | 壓力網格 | 21 點 |
 | 總操作條件 | 441 組 |
 | 停留時間 | 60 s |
-| \(A_{eff}\) | \(1.0\times10^6\) s\(^{-1}\) |
-| \(E_{a,eff}\) | 100000 J/mol |
+| $A_{eff}$ | $1.0\times10^6$ s$^{-1}$ |
+| $E_{a,eff}$ | 100000 J/mol |
 
 ### 6.2 能源模型單點測試
 
-測試條件：\(T=700\) K、\(P=200\) bar、\(\tau=60\) s，並使用上述示範動力學參數。執行 `python -m models.energy` 的結果如下：
+測試條件：$T=700$ K、$P=200$ bar、$\tau=60$ s，並使用上述示範動力學參數。執行 `python -m models.energy` 的結果如下：
 
 | 指標 | 結果 |
 |---|---:|
@@ -229,7 +229,7 @@ python -m models.energy
 | Heating duty | 46,413.6750 J |
 | Total energy | 98,950.8793 J |
 | Ammonia produced | 0.767454 mol |
-| Specific energy | 128.9339 kJ/mol NH\(_3\) |
+| Specific energy | 128.9339 kJ/mol NH$_3$ |
 
 ### 6.3 完整最佳化測試
 
@@ -238,7 +238,7 @@ python -m models.energy
 - 總計算條件：441 組
 - Pareto 解：2 組
 
-| Temperature (K) | Pressure (bar) | Ammonia produced (mol) | Nitrogen conversion (%) | Specific energy (kJ/mol NH\(_3\)) |
+| Temperature (K) | Pressure (bar) | Ammonia produced (mol) | Nitrogen conversion (%) | Specific energy (kJ/mol NH$_3$) |
 |---:|---:|---:|---:|---:|
 | 700 | 300 | 0.901771 | 45.088529 | 114.188026 |
 | 710 | 300 | 0.911705 | 45.585245 | 114.210641 |
