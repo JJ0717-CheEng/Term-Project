@@ -2,270 +2,175 @@
 
 **Multi-objective Optimization of Operating Conditions for Industrial Chemical Reactions: A Case Study of the Haber–Bosch Process**
 
-## 1. 專題簡介
+GitHub Repository: <https://github.com/JJ0717-CheEng/Term-Project>
 
-本專題以哈伯製氨法（Haber–Bosch Process）為案例，使用 Python 建立簡化的反應模擬與多目標最佳化系統。程式以反應溫度與壓力為操作變數，分析氨單程生成量與單位氨產量估算能耗之間的取捨，並以 Pareto optimality 篩選非支配操作條件。
+## 1. 專題目的與簡介
 
-反應式：
+本專題以哈伯製氨法（Haber–Bosch Process）為案例，使用 Python 建立一套可調整操作條件的簡化反應模擬與多目標最佳化系統。使用者可以設定反應溫度、操作壓力、溫度搜尋間隔、壓力搜尋間隔及反應停留時間，程式會逐一計算各組條件下的氨生成量與單位氨產量估算能耗，再利用 Pareto 支配關係找出非支配操作條件。
 
-$$
+哈伯製氨反應為可逆放熱反應：
+
+\[
 \mathrm{N_2(g)+3H_2(g)\rightleftharpoons 2NH_3(g)}
-$$
+\]
 
-最佳化目標：
+溫度與壓力會同時影響反應平衡、反應速率及能源需求。降低溫度在熱力學上有利於放熱反應生成氨，但可能使反應速率下降；提高壓力有利於平衡往氣體莫耳數較少的氨生成方向移動，卻會增加進料壓縮功。因此，本專題將兩項互相牽制的指標納入分析：
 
-1. **最大化氨單程生成量**（mol NH₃ per feed basis）。
-2. **最小化單位氨產量估算能耗**（kJ/mol NH₃）。
+1. **最大化氨單程生成量**（mol NH\(_3\)，以指定進料基準計算）。
+2. **最小化單位氨產量估算能耗**（kJ/mol NH\(_3\)）。
 
-> **模型範圍聲明：** 本程式為課程專題使用的簡化數值模型，並非經工業數據驗證的完整製程模擬器。模型採理想氣體假設、固定熱容量近似及現象式接近平衡動力學；動力學參數為示範值。能源模型只估算理想等溫可逆壓縮功與進料顯熱，未納入實際壓縮機效率、反應熱回收、循環氣體、設備散熱及完整流程配置。因此結果適合用於比較此模型設定下的操作趨勢，不應直接作為工廠設計或操作依據。
+本程式提供的是課程專題使用的簡化數值模型，並非經工業數據驗證的完整製程模擬器。結果用於比較模型假設下的操作趨勢，不應直接作為工廠設計或實際操作依據。
 
-## 2. 功能總覽
+## 2. 主要功能
 
-- **化學平衡：** 以反應商與平衡常數相等的條件，數值求解平衡反應進度。
-- **溫度修正：** 使用 Kirchhoff 關係，以固定反應熱容量變化近似修正反應焓與熵，再計算溫度相關的平衡常數。
-- **反應動力學：** 使用 Arrhenius 有效速率常數及一階接近平衡模型，估算有限停留時間下的出口反應進度。
-- **能源估算：** 計算理想等溫可逆壓縮功、進料顯熱及單位氨產量能耗。
-- **多目標最佳化：** 對溫度與壓力進行網格搜尋，並以 Pareto 支配關係找出非支配解。
-- **結果輸出：** 產生完整操作條件 CSV、Pareto 解 CSV、Pareto 圖及操作條件圖。
+- **化學平衡計算：** 以理想氣體分壓及無因次反應商建立平衡條件，數值求解平衡反應進度。
+- **溫度修正：** 使用固定反應熱容量變化 \(\Delta C_p\) 的 Kirchhoff 近似，計算不同溫度下的反應焓、反應熵及平衡常數。
+- **反應動力學估算：** 使用 Arrhenius 有效速率常數與一階接近平衡模型，估算指定停留時間下的出口反應進度。
+- **能源估算：** 計算理想等溫可逆壓縮功及進料顯熱，並換算為單位氨產量估算能耗。
+- **多目標搜尋：** 對溫度與壓力建立網格，計算所有條件，再以 Pareto 支配關係篩選非支配解。
+- **結果輸出：** 產生完整計算結果 CSV、Pareto 解 CSV、Pareto 前緣圖及操作條件圖。
+- **互動式輸入：** 執行 `main.py` 後可自行輸入溫度、壓力範圍與間隔，以及停留時間；直接按 Enter 可使用預設值。
 
-## 3. 模型基礎與方程式
+## 3. 理論原理與數學模型
 
-### 3.1 物料基準與反應進度
+### 3.1 進料基準與反應進度
 
-以 1 mol 氮氣及 3 mol 氫氣作為進料基準，初始不含氨。令反應進度為 ξ（mol reaction）：
+以 1 mol 氮氣及 3 mol 氫氣作為進料基準，初始不含氨。令反應進度為 \(\xi\)（mol reaction），則：
 
-$$
-n_{\mathrm{N_2}}=1-\xi
-$$
-
-$$
-n_{\mathrm{H_2}}=3-3\xi
-$$
-
-$$
-n_{\mathrm{NH_3}}=2\xi
-$$
+\[
+n_{N_2}=1-\xi,\qquad n_{H_2}=3-3\xi,\qquad n_{NH_3}=2\xi
+\]
 
 總莫耳數為：
 
-$$
-n_{\mathrm{total}}=4-2\xi
-$$
+\[
+n_{total}=4-2\xi
+\]
 
-因此氮氣單程轉化率為 100ξ%，氨生成量為 2ξ mol。此處的氨生成量是以指定進料基準計算，並非每莫耳總進料的產率。
+因此，氨生成量為 \(2\xi\) mol，氮氣單程轉化率為 \(100\xi\%\)。請注意：氨生成量是以 1 mol N\(_2\)+3 mol H\(_2\) 的進料基準計算，並非以總進料莫耳數為分母的莫耳分率。
 
 ### 3.2 化學平衡模型
 
-假設氣體為理想氣體，各成分分壓為：
+假設氣體符合理想氣體行為，成分分壓為：
 
-$$
+\[
 p_i=y_iP
-$$
+\]
 
-其中 yᵢ 為成分 i 的莫耳分率，P 為系統總壓力。
+其中 \(y_i\) 為成分 \(i\) 的莫耳分率，\(P\) 為總壓力。以標準壓力 \(P^\circ=1\) bar 定義無因次平衡常數：
 
-以標準壓力 P° = 1 bar 為基準，平衡常數採無因次形式：
+\[
+K_p=\frac{(p_{NH_3}/P^\circ)^2}{(p_{N_2}/P^\circ)(p_{H_2}/P^\circ)^3}
+\]
 
-$$
-K_p=
-\frac{(p_{\mathrm{NH_3}}/P^\circ)^2}
-{(p_{\mathrm{N_2}}/P^\circ)(p_{\mathrm{H_2}}/P^\circ)^3}
-$$
+反應商 \(Q_p\) 使用相同定義。平衡時：
 
-反應商 Qₚ 使用相同的分壓定義：
-
-$$
-Q_p=
-\frac{(p_{\mathrm{NH_3}}/P^\circ)^2}
-{(p_{\mathrm{N_2}}/P^\circ)(p_{\mathrm{H_2}}/P^\circ)^3}
-$$
-
-在化學平衡狀態下：
-
-$$
+\[
 Q_p(\xi,P)=K_p(T)
-$$
+\]
 
-反應標準焓與標準熵的溫度修正採固定 ΔCₚ 近似：
+程式使用數值求根方法（`scipy.optimize.brentq`）求解符合上述條件的平衡反應進度 \(\xi_{eq}\)。
 
-$$
-\Delta C_p=
-2C_{p,\mathrm{NH_3}}
--C_{p,\mathrm{N_2}}
--3C_{p,\mathrm{H_2}}
-$$
+反應焓及反應熵的溫度修正採固定 \(\Delta C_p\) 近似：
 
-$$
-\Delta H^\circ(T)=
-\Delta H^\circ(T_{\mathrm{ref}})
-+\Delta C_p(T-T_{\mathrm{ref}})
-$$
+\[
+\Delta C_p=2C_{p,NH_3}-C_{p,N_2}-3C_{p,H_2}
+\]
 
-$$
-\Delta S^\circ(T)=
-\Delta S^\circ(T_{\mathrm{ref}})
-+\Delta C_p\ln\left(\frac{T}{T_{\mathrm{ref}}}\right)
-$$
+\[
+\Delta H^\circ(T)=\Delta H^\circ(T_{ref})+\Delta C_p(T-T_{ref})
+\]
 
-再由下式計算平衡常數：
+\[
+\Delta S^\circ(T)=\Delta S^\circ(T_{ref})+\Delta C_p\ln\left(\frac{T}{T_{ref}}\right)
+\]
 
-$$
-\ln K_p(T)=
-\frac{\Delta S^\circ(T)}{R}
--\frac{\Delta H^\circ(T)}{RT}
-$$
+再計算平衡常數：
 
-其中 R = 8.314462618 J/(mol·K) 為氣體常數。
+\[
+\ln K_p(T)=\frac{\Delta S^\circ(T)}{R}-\frac{\Delta H^\circ(T)}{RT}
+\]
 
-程式使用的熱化學參考值如下：
+主要熱化學參數如下：
 
-| 參數 | 數值 |
+| 參數 | 程式採用值 |
 |---|---:|
-| Tᵣₑ𝒻 | 298.15 K |
-| ΔH°(Tᵣₑ𝒻) | −91880 J/mol reaction |
-| ΔS°(Tᵣₑ𝒻) | −198.11 J/(mol reaction·K) |
-| Cₚ,N₂ | 29.1 J/(mol·K) |
-| Cₚ,H₂ | 28.8 J/(mol·K) |
-| Cₚ,NH₃ | 35.1 J/(mol·K) |
-
-因此，反應熱容量變化為：
-
-$$
-\begin{aligned}
-\Delta C_p
-&=2(35.1)-29.1-3(28.8)\\
-&=-45.30\ \mathrm{J/(mol\ reaction\cdot K)}
-\end{aligned}
-$$
-
-上述熱容量採近似常數，程式並未使用完整的溫度相關熱容量函數。熱化學參考值可追溯至 NIST Chemistry WebBook 所列氣相標準生成焓、標準熵與熱容量資料；本程式使用的是簡化及四捨五入後的參數，不是完整 Shomate 溫度函數 [1–3]。
-
-程式使用數值求根方法，求解符合下式的平衡反應進度：
-
-$$
-Q_p(\xi,P)-K_p(T)=0
-$$
-
-求得的 ξₑᵩ 代表指定進料基準下的平衡反應進度。
+| 參考溫度 \(T_{ref}\) | 298.15 K |
+| \(\Delta H^\circ(T_{ref})\) | −91,880 J/mol reaction |
+| \(\Delta S^\circ(T_{ref})\) | −198.11 J/(mol reaction·K) |
+| \(C_{p,N_2}\) | 29.1 J/(mol·K) |
+| \(C_{p,H_2}\) | 28.8 J/(mol·K) |
+| \(C_{p,NH_3}\) | 35.1 J/(mol·K) |
+| \(\Delta C_p\) | −45.30 J/(mol reaction·K) |
+| 氣體常數 \(R\) | 8.314462618 J/(mol·K) |
 
 ### 3.3 簡化反應動力學
 
-Arrhenius 有效速率常數：
+程式以 Arrhenius 關係式計算有效速率常數：
 
-$$
-k(T)=A_{\mathrm{eff}}
-\exp\left(-\frac{E_{a,\mathrm{eff}}}{RT}\right)
-$$
+\[
+k(T)=A_{eff}\exp\left(-\frac{E_{a,eff}}{RT}\right)
+\]
 
-接近平衡的現象模型：
+再使用一階接近平衡模型描述反應進度隨時間接近平衡值的現象：
 
-$$
-\frac{d\xi}{dt}=k(T)(\xi_{\mathrm{eq}}-\xi)
-$$
+\[
+\frac{d\xi}{dt}=k(T)(\xi_{eq}-\xi)
+\]
 
-在停留時間 τ 下，出口反應進度為：
+在停留時間 \(\tau\) 下，出口反應進度為：
 
-$$
-\xi_{\mathrm{out}}=
-\xi_{\mathrm{eq}}\left(1-e^{-k\tau}\right)
-$$
+\[
+\xi_{out}=\xi_{eq}\left(1-e^{-k\tau}\right)
+\]
 
-其中各參數定義如下：
+因此：
 
-| 參數 | 定義 | 數值或單位 |
-|---|---|---|
-| Aₑ𝒻𝒻 | 有效指前因子 | 1.0 × 10⁶ s⁻¹ |
-| Eₐ,ₑ𝒻𝒻 | 有效活化能 | 100000 J/mol |
-| k | 有效速率常數 | s⁻¹ |
-| τ | 停留時間 | 60 s |
-| ξₑᵩ | 平衡反應進度 | mol reaction |
-| ξₒᵤₜ | 出口反應進度 | mol reaction |
+\[
+n_{NH_3,out}=2\xi_{out},\qquad X_{N_2}=100\xi_{out}\%
+\]
 
-上述 Aₑ𝒻𝒻、Eₐ,ₑ𝒻𝒻 及 τ 為本專題的示範設定。此模型用於描述反應進度逐漸接近平衡的現象，並非已驗證的工業鐵觸媒完整速率式；這些有效參數不可解讀為實際工業觸媒的實驗常數。
-
-出口氨生成量為：
-
-$$
-n_{\mathrm{NH_3,out}}=2\xi_{\mathrm{out}}
-$$
-
-氮氣單程轉化率為：
-
-$$
-X_{\mathrm{N_2}}=100\xi_{\mathrm{out}}\%
-$$
+預設示範參數為 \(A_{eff}=1.0\times10^6\) s\(^{-1}\)、\(E_{a,eff}=100000\) J/mol，預設停留時間為 60 s。有效動力學參數是示範設定，並非由本專題實驗擬合，也不是經驗證的工業鐵觸媒完整速率式。
 
 ### 3.4 能源估算模型
 
 **（1）理想等溫可逆壓縮功**
 
-$$
-W_{\mathrm{comp}}=
-n_{\mathrm{feed}}RT_{\mathrm{in}}
-\ln\left(\frac{P}{P_{\mathrm{in}}}\right)
-$$
+\[
+W_{comp}=n_{feed}RT_{in}\ln\left(\frac{P}{P_{in}}\right)
+\]
 
-其中：
-
-| 參數 | 定義 | 數值或單位 |
-|---|---|---|
-| n_feed | 總進料莫耳數 | 4 mol |
-| T_in | 進料入口溫度 | 298.15 K |
-| P_in | 進料入口壓力 | 1 bar |
-| P | 操作壓力 | bar |
-| R | 氣體常數 | 8.314462618 J/(mol·K) |
-
-其中 n_feed = 4 mol 是由 1 mol 氮氣及 3 mol 氫氣的進料基準相加而得。
+其中總進料 \(n_{feed}=4\) mol、入口溫度 \(T_{in}=298.15\) K、入口壓力 \(P_{in}=1\) bar。
 
 **（2）進料顯熱**
 
-程式使用固定熱容量近似，計算氮氣與氫氣進料由入口溫度升至反應溫度所需的熱量：
+\[
+Q_{heat}=\left(n_{N_2,feed}C_{p,N_2}+n_{H_2,feed}C_{p,H_2}\right)(T-T_{in})
+\]
 
-$$
-Q_{\mathrm{heat}}=
-\left(
-n_{\mathrm{N_2,feed}}C_{p,\mathrm{N_2}}
-+
-n_{\mathrm{H_2,feed}}C_{p,\mathrm{H_2}}
-\right)
-(T-T_{\mathrm{in}})
-$$
-
-其中：
-
-- n_N₂,feed = 1 mol。
-- n_H₂,feed = 3 mol。
-- Cₚ,N₂ = 29.1 J/(mol·K)。
-- Cₚ,H₂ = 28.8 J/(mol·K)。
-- T 為反應溫度，單位為 K。
-
-此處計算的是進料升溫熱負荷，未考慮熱回收。
+其中 \(n_{N_2,feed}=1\) mol、\(n_{H_2,feed}=3\) mol，熱容量採固定近似值。
 
 **（3）單位氨產量估算能耗**
 
-$$
-E_{\mathrm{specific}}=
-\frac{W_{\mathrm{comp}}+Q_{\mathrm{heat}}}
-{n_{\mathrm{NH_3,out}}}
-\times10^{-3}
-$$
+\[
+E_{specific}=\frac{W_{comp}+Q_{heat}}{n_{NH_3,out}}\times10^{-3}
+\]
 
-其中分子以 J 為單位，結果換算為 kJ/mol NH₃。若氨生成量為零，該能耗無定義，程式會拒絕進行除法。
+分子以 J 計算，結果換算為 kJ/mol NH\(_3\)。若氨生成量為零，單位氨能耗沒有定義，程式會避免進行除以零的計算。
 
 ### 3.5 多目標最佳化與 Pareto 解
 
-本專題同時最大化氨生成量、最小化單位氨能耗。
+本專題使用溫度及壓力作為決策變數，對設定範圍進行網格搜尋。每一組操作條件均計算：
 
-若某一操作條件的氨生成量不低於另一條件，且單位能耗不高於另一條件，並至少有一項嚴格較佳，則前者支配後者（dominates）。
+- 氨生成量（越大越好）。
+- 單位氨產量估算能耗（越小越好）。
 
-未被其他條件支配的操作條件構成 Pareto 解集合。
-
-Pareto 解並非唯一的絕對最佳答案，而是呈現不同目標間取捨的候選操作條件。若解落在搜尋範圍邊界，代表目前網格搜尋的結果受到範圍限制，不能據此認定為真實工業最佳條件。
+若條件 A 的氨生成量不低於條件 B，且 A 的單位能耗不高於 B，並且至少一項嚴格較佳，則稱 A 支配 B。未被其他條件支配的條件即為 Pareto 非支配解。Pareto 解呈現產量與能耗之間的取捨，不代表只有一個絕對最佳答案。
 
 ## 4. 程式架構
 
 ```text
-Term-Project-main/
+Term-Project/
 ├── main.py
 ├── requirements.txt
 ├── README.md
@@ -286,20 +191,17 @@ Term-Project-main/
 └── pareto_front.png
 ```
 
-| 檔案 | 功能 | 對應模型／工作 |
+| 檔案 | 主要功能 | 對應原理或工作 |
 |---|---|---|
-| `main.py` | 設定搜尋範圍、整合模組、執行完整流程及輸出檔案 | 主程式入口 |
-| `models/reaction.py` | 計算反應熱化學性質、平衡常數及平衡反應進度 | 化學平衡 |
-| `models/kinetics.py` | 計算 Arrhenius 有效速率常數及出口反應進度 | 反應動力學 |
-| `models/energy.py` | 計算壓縮功、進料顯熱及單位能耗 | 能源估算 |
-| `models/optimization.py` | 網格搜尋、評估操作條件及篩選 Pareto 解 | 多目標最佳化 |
-| `models/visualization.py` | 繪製 Pareto Front 與操作條件圖 | 結果視覺化 |
-| `optimization_results.csv` | 所有搜尋條件的計算結果 | 數值結果 |
-| `pareto_results.csv` | 非支配操作條件 | 最佳化結果 |
-| `operating_map.png` | 溫度、壓力與氨生成量的關係圖 | 結果視覺化 |
-| `pareto_front.png` | 氨生成量與單位能耗的取捨圖 | 最佳化結果 |
+| `main.py` | 讀取使用者設定、呼叫各模組、輸出資料與圖表 | 主程式流程整合與輸入檢查 |
+| `models/reaction.py` | 計算 \(\Delta H^\circ\)、\(\Delta S^\circ\)、\(K_p\)、\(Q_p\) 及平衡反應進度 | 化學熱力學、平衡及數值求根 |
+| `models/kinetics.py` | 計算 Arrhenius 有效速率常數及出口反應進度 | 反應動力學近似 |
+| `models/energy.py` | 計算壓縮功、進料顯熱及單位氨能耗 | 能量衡算與理想氣體壓縮 |
+| `models/optimization.py` | 評估每組溫度、壓力條件並篩選 Pareto 解 | 網格搜尋及非支配解判斷 |
+| `models/visualization.py` | 繪製 Pareto 前緣（含局部放大）及操作條件圖 | Matplotlib 資料視覺化 |
+| `MODEL_NOTES.md` | 集中記錄模型假設、方程式及限制 | 模型規格備忘 |
 
-## 5. 安裝與執行
+## 5. 安裝與使用方式
 
 ### 5.1 環境需求
 
@@ -309,90 +211,107 @@ Term-Project-main/
 - pandas
 - Matplotlib
 
-在專案根目錄開啟終端機，安裝套件：
+在專案根目錄開啟終端機，安裝必要套件：
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 5.2 執行完整專題
+### 5.2 執行程式
+
+在專案根目錄執行：
 
 ```bash
 python main.py
 ```
 
-程式會依序執行 441 組操作條件計算、Pareto 解篩選、CSV 輸出及圖表繪製。執行完成後，輸出檔案會存放在專案根目錄，並在終端機顯示 Pareto 解及搜尋邊界提醒。
+程式會依序詢問下列參數。直接按 Enter 可使用方括號內的預設值。
 
-也可以個別測試模型模組：
+| 輸入項目 | 預設值 | 單位 | 說明 |
+|---|---:|---|---|
+| 最低溫度 | 600 | K | 搜尋溫度下限 |
+| 最高溫度 | 800 | K | 搜尋溫度上限 |
+| 溫度間隔 | 0.5 | K | 相鄰溫度測試點的間隔 |
+| 最低壓力 | 100 | bar | 搜尋壓力下限 |
+| 最高壓力 | 300 | bar | 搜尋壓力上限 |
+| 壓力間隔 | 5 | bar | 相鄰壓力測試點的間隔 |
+| 停留時間 | 60 | s | 反應器停留時間 |
 
-```bash
-python -m models.reaction
-python -m models.kinetics
-python -m models.energy
-```
+輸入範圍必須合理且可由指定間隔整除；溫度需不低於能源模型的入口溫度 298.15 K，壓力需不低於 1 bar，間隔及停留時間需為正值。程式會檢查數值格式、範圍順序及間隔是否可整除；若輸入低於能源模型可計算範圍，模型會回報錯誤。有效動力學參數 \(A_{eff}\) 與 \(E_{a,eff}\) 目前固定為程式內的示範值，不由使用者輸入。
 
-## 6. 執行設定與測試結果
+預設搜尋會建立 401 個溫度點及 41 個壓力點，共：
 
-### 6.1 最佳化搜尋設定
+\[
+401\times41=16,441\text{ 組操作條件}
+\]
 
-| 參數 | 設定值 |
-|---|---:|
-| 溫度範圍 | 600–800 K |
-| 溫度網格 | 21 點 |
-| 壓力範圍 | 100–300 bar |
-| 壓力網格 | 21 點 |
-| 總操作條件 | 441 組 |
-| 停留時間 τ | 60 s |
-| Aₑ𝒻𝒻 | 1.0 × 10⁶ s⁻¹ |
-| Eₐ,ₑ𝒻𝒻 | 100000 J/mol |
+搜尋點數會隨使用者設定改變；間隔越小，計算量通常越大。
 
-### 6.2 能源模型單點測試
+### 5.3 輸出檔案
 
-測試條件：T = 700 K、P = 200 bar、τ = 60 s，並使用上述示範動力學參數。執行 `python -m models.energy` 的結果如下：
+程式執行完成後會在專案根目錄產生或更新：
 
-| 指標 | 結果 |
-|---|---:|
-| Compression work | 52,537.2043 J |
-| Heating duty | 46,413.6750 J |
-| Total energy | 98,950.8793 J |
-| Ammonia produced | 0.767454 mol |
-| Specific energy | 128.9339 kJ/mol NH₃ |
+| 檔案 | 內容 |
+|---|---|
+| `optimization_results.csv` | 所有溫度與壓力組合的計算結果 |
+| `pareto_results.csv` | 所有非支配操作條件 |
+| `pareto_front.png` | 氨生成量與單位能耗的整體關係，以及 Pareto 區域局部放大圖 |
+| `operating_map.png` | 溫度、壓力與氨生成量的等高填色圖 |
 
-### 6.3 完整最佳化測試
+**注意：** 每次執行會覆寫上述四個同名輸出檔。若要保留不同設定的結果，請在再次執行前先將舊檔案另行備份。
 
-執行 `python main.py`，結果如下：
+## 6. 執行結果與分析
 
-- 總計算條件：441 組
-- Pareto 解：2 組
+### 6.1 預設設定
 
-| Temperature (K) | Pressure (bar) | Ammonia produced (mol) | Nitrogen conversion (%) | Specific energy (kJ/mol NH₃) |
+目前預設設定為：溫度 600–800 K、間隔 0.5 K；壓力 100–300 bar、間隔 5 bar；停留時間 60 s。此設定共計 16,441 組操作條件。以目前專案輸出的 `optimization_results.csv` 與 `pareto_results.csv` 核對，完整搜尋資料有 16,441 筆，Pareto 解有 9 筆。
+
+### 6.2 Pareto 解
+
+下表列出目前預設設定下的 9 組非支配解。氨生成量以 1 mol N\(_2\)+3 mol H\(_2\) 進料基準表示。
+
+| 溫度 (K) | 壓力 (bar) | 氨生成量 (mol) | 氮氣轉化率 (%) | 單位能耗 (kJ/mol NH\(_3\)) |
 |---:|---:|---:|---:|---:|
-| 700 | 300 | 0.901771 | 45.088529 | 114.188026 |
-| 710 | 300 | 0.911705 | 45.585245 | 114.210641 |
+| 705.0 | 300 | 0.909791 | 45.489525 | 113.816204 |
+| 705.5 | 300 | 0.910250 | 45.512523 | 113.822136 |
+| 706.0 | 300 | 0.910650 | 45.532478 | 113.835670 |
+| 706.5 | 300 | 0.910988 | 45.549409 | 113.856748 |
+| 707.0 | 300 | 0.911267 | 45.563339 | 113.885311 |
+| 707.5 | 300 | 0.911486 | 45.574291 | 113.921302 |
+| 708.0 | 300 | 0.911646 | 45.582288 | 113.964662 |
+| 708.5 | 300 | 0.911747 | 45.587356 | 114.015334 |
+| 709.0 | 300 | 0.911790 | 45.589520 | 114.073259 |
 
-兩組 Pareto 解都位於本次搜尋壓力上限 300 bar。這只能說明在目前模型、目標函數與搜尋範圍下，非支配解出現在壓力上界；不能推論 300 bar 是實際工業最佳壓力。
+目前 9 組 Pareto 解的壓力都位於搜尋上限 300 bar。這表示在目前模型、目標函數及搜尋範圍內，非支配解出現在壓力上界；**不能將 300 bar 解讀為真實工業製程的最佳壓力**。理想氣體假設、簡化動力學及能源模型均會影響結果。
 
-完整數據可查看 `optimization_results.csv` 及 `pareto_results.csv`。
+### 6.3 圖表
+
+**Pareto 前緣與局部放大圖**
+
+![Pareto front](pareto_front.png)
+
+**操作條件圖**
+
+![Operating map](operating_map.png)
 
 ## 7. 模型假設與限制
 
-1. 氣體採理想氣體假設，未使用高壓下的逸度係數修正。
-2. 熱容量使用固定近似值，反應熱容量變化亦視為常數；未使用完整溫度相關熱容量函數。
-3. 動力學採接近平衡的現象模型，且有效參數未經實驗擬合或工業數據驗證。
-4. 能源估算僅含理想等溫可逆壓縮功與進料顯熱，未含壓縮機效率、反應放熱與熱回收、壓降、冷卻、循環與排放等項目。
-5. 最佳化使用有限網格搜尋；結果會受到搜尋範圍及網格解析度影響。
-6. 模型以單程反應及指定進料基準進行計算，不代表完整工業製氨廠的物料與能量平衡。
+1. **理想氣體假設：** 使用理想氣體分壓近似，未以逸度係數修正高壓下的非理想性。
+2. **熱容量近似：** 使用固定熱容量及固定 \(\Delta C_p\)，沒有使用完整的溫度相關熱容量函數。
+3. **動力學簡化：** 使用一階接近平衡的現象模型；有效指前因子與有效活化能為示範參數，未經實驗擬合或工業數據驗證。
+4. **能源範圍有限：** 只估算理想等溫可逆壓縮功及進料顯熱，未納入壓縮機效率、反應熱回收、冷卻負荷、壓降、循環氣體、排放及完整設備流程。
+5. **單程模型：** 以指定進料基準計算單程反應，未模擬工業製程中的未反應氣體回收與循環。
+6. **有限網格搜尋：** Pareto 解會受到搜尋上下限及網格間隔影響；搜尋邊界上的結果不能直接視為實際製程最佳操作條件。
+
+因此，本專題適合用於教學、模型比較及操作趨勢分析，不應作為工業設備設計、安全評估或現場操作設定的依據。
 
 ## 8. 參考資料
 
-[1] National Institute of Standards and Technology (NIST). *NIST Chemistry WebBook, SRD 69: Ammonia (CAS 7664-41-7).* Gas-phase thermochemistry and heat-capacity data.  
-https://webbook.nist.gov/cgi/cbook.cgi?ID=C7664417
+[1] National Institute of Standards and Technology (NIST). *NIST Chemistry WebBook, SRD 69: Ammonia (CAS 7664-41-7).* Gas-phase thermochemistry and heat-capacity data. <https://webbook.nist.gov/cgi/cbook.cgi?ID=C7664417>
 
-[2] National Institute of Standards and Technology (NIST). *NIST Chemistry WebBook, SRD 69: Nitrogen (CAS 7727-37-9).* Gas-phase thermochemistry and heat-capacity data.  
-https://webbook.nist.gov/cgi/cbook.cgi?ID=C7727379
+[2] National Institute of Standards and Technology (NIST). *NIST Chemistry WebBook, SRD 69: Nitrogen (CAS 7727-37-9).* Gas-phase thermochemistry and heat-capacity data. <https://webbook.nist.gov/cgi/cbook.cgi?ID=C7727379>
 
-[3] National Institute of Standards and Technology (NIST). *NIST Chemistry WebBook, SRD 69: Hydrogen (CAS 1333-74-0).* Gas-phase thermochemistry and heat-capacity data.  
-https://webbook.nist.gov/cgi/cbook.cgi?ID=C1333740
+[3] National Institute of Standards and Technology (NIST). *NIST Chemistry WebBook, SRD 69: Hydrogen (CAS 1333-74-0).* Gas-phase thermochemistry and heat-capacity data. <https://webbook.nist.gov/cgi/cbook.cgi?ID=C1333740>
 
 [4] Fogler, H. S. (2016). *Elements of Chemical Reaction Engineering* (5th ed.). Pearson.（反應工程與動力學基本概念。）
 
@@ -400,4 +319,4 @@ https://webbook.nist.gov/cgi/cbook.cgi?ID=C1333740
 
 ---
 
-本 README 對應的模型程式及測試輸出以 2026-12-26 提供的 `Term-Project-main.zip` 版本為基礎。模型參數、假設與限制均應與實際程式版本一併閱讀。
+本文件所列的數值結果對應目前專案內的預設輸出資料。若更改使用者輸入的搜尋範圍、間隔或停留時間，輸出數據及 Pareto 解也會隨之改變。
