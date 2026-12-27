@@ -5,6 +5,7 @@ from models.optimization import generate_results, find_pareto_front
 from models.visualization import plot_pareto_front, plot_operating_map
 
 ROOT = Path(__file__).resolve().parent
+RESULTS_DIR = ROOT / "results" / "latest"
 
 # Default settings reproduce the current refined search (16,441 conditions).
 DEFAULT_T_MIN = 600.0       # K
@@ -122,19 +123,21 @@ def run_optimization(T_RANGE=None, P_RANGE=None, tau=DEFAULT_TAU):
     results = generate_results(T_RANGE, P_RANGE, tau, A_EFF, EA_EFF)
     pareto = find_pareto_front(results)
 
-    # These standard output files are replaced each time the program runs.
-    results.to_csv(ROOT / "optimization_results.csv", index=False)
-    pareto.to_csv(ROOT / "pareto_results.csv", index=False)
-    plot_pareto_front(results, pareto, ROOT / "pareto_front.png")
-    plot_operating_map(results, ROOT / "operating_map.png")
+    # Keep generated files in a dedicated folder; current results are replaced each run.
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    results.to_csv(RESULTS_DIR / "optimization_results.csv", index=False)
+    pareto.to_csv(RESULTS_DIR / "pareto_results.csv", index=False)
+    plot_pareto_front(results, pareto, RESULTS_DIR / "pareto_front.png")
+    plot_operating_map(results, RESULTS_DIR / "operating_map.png")
 
     print("\nOptimization results")
     print(f"Total operating conditions: {len(results)}")
     print(f"Pareto-optimal solutions: {len(pareto)}")
     if not pareto.empty:
         print(pareto.to_string(index=False))
-    print("\nSaved: optimization_results.csv, pareto_results.csv,")
-    print("       pareto_front.png, operating_map.png")
+    print("\nSaved results to results/latest/:")
+    print("  optimization_results.csv, pareto_results.csv,")
+    print("  pareto_front.png, operating_map.png")
 
     if not pareto.empty and np.isclose(pareto["pressure"].max(), np.max(P_RANGE)):
         print("\nBoundary warning: at least one Pareto solution is at the maximum tested pressure.")

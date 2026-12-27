@@ -110,10 +110,10 @@ AI 的建議不直接視為正確答案。程式實際行為以專案原始碼�
 - 壓力範圍：100–300 bar，間隔 5 bar，共 41 點。
 - 停留時間：60 s。
 - 完整操作條件：401 × 41 = 16,441 組。
-- `optimization_results.csv`：16,441 筆資料。
-- `pareto_results.csv`：9 筆非支配解。
+- `results/latest/optimization_results.csv`：16,441 筆資料。
+- `results/latest/pareto_results.csv`：9 筆非支配解。
 - 9 組 Pareto 解均位於 300 bar 搜尋壓力上限，程式顯示邊界警告。
-- 程式產生 `pareto_front.png` 及 `operating_map.png`。
+- 程式產生 `results/latest/pareto_front.png` 及 `results/latest/operating_map.png`。
 
 上述核對可確認預設輸入流程、網格數量及輸出檔案符合預期，但不代表模型已通過工業實驗驗證。模型有效性仍受理想氣體、固定熱容量、示範動力學參數及簡化能源估算等假設限制。
 

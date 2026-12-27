@@ -172,19 +172,19 @@ python -m models.energy
 | 溫度點數 | 401 |
 | 壓力點數 | 41 |
 | 總操作條件 | 16,441 |
-| `optimization_results.csv` 資料筆數 | 16,441 |
-| `pareto_results.csv` 資料筆數 | 9 |
+| `results/latest/optimization_results.csv` 資料筆數 | 16,441 |
+| `results/latest/pareto_results.csv` 資料筆數 | 9 |
 | Pareto 解的壓力 | 全部為 300 bar |
-| 輸出圖檔 | `pareto_front.png`、`operating_map.png` |
+| 輸出圖檔 | `results/latest/pareto_front.png`、`results/latest/operating_map.png` |
 
-預設 Pareto 解的溫度範圍為 705–709 K，氨生成量約為 0.909791–0.911790 mol，單位能耗約為 113.816204–114.073259 kJ/mol NH$_3$。完整數值列於 README 及 `pareto_results.csv`。
+預設 Pareto 解的溫度範圍為 705–709 K，氨生成量約為 0.909791–0.911790 mol，單位能耗約為 113.816204–114.073259 kJ/mol NH$_3$。完整數值列於 README 及 `results/latest/pareto_results.csv`。
 
 此外，專案保留初期 441 組計算的備份資料：
 
-- `baseline_optimization_results.csv`
-- `baseline_pareto_results.csv`
-- `baseline_pareto_front.png`
-- `baseline_operating_map.png`
+- `results/baseline/baseline_optimization_results.csv`
+- `results/baseline/baseline_pareto_results.csv`
+- `results/baseline/baseline_pareto_front.png`
+- `results/baseline/baseline_operating_map.png`
 
 這些 baseline 檔案可用來對照初期網格與目前細化網格的差異。
 

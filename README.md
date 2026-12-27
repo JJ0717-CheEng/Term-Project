@@ -176,7 +176,8 @@ Term-Project/
 ├── README.md
 ├── DEVELOPMENT.md
 ├── AI_USAGE.md
-├── MODEL_NOTES.md
+├── docs/
+│   └── MODEL_NOTES.md
 ├── .gitignore
 ├── models/
 │   ├── __init__.py
@@ -185,10 +186,17 @@ Term-Project/
 │   ├── energy.py
 │   ├── optimization.py
 │   └── visualization.py
-├── optimization_results.csv
-├── pareto_results.csv
-├── operating_map.png
-└── pareto_front.png
+└── results/
+    ├── baseline/
+    │   ├── baseline_optimization_results.csv
+    │   ├── baseline_pareto_results.csv
+    │   ├── baseline_operating_map.png
+    │   └── baseline_pareto_front.png
+    └── latest/
+        ├── optimization_results.csv
+        ├── pareto_results.csv
+        ├── operating_map.png
+        └── pareto_front.png
 ```
 
 | 檔案 | 主要功能 | 對應原理或工作 |
@@ -199,7 +207,7 @@ Term-Project/
 | `models/energy.py` | 計算壓縮功、進料顯熱及單位氨能耗 | 能量衡算與理想氣體壓縮 |
 | `models/optimization.py` | 評估每組溫度、壓力條件並篩選 Pareto 解 | 網格搜尋及非支配解判斷 |
 | `models/visualization.py` | 繪製 Pareto 前緣（含局部放大）及操作條件圖 | Matplotlib 資料視覺化 |
-| `MODEL_NOTES.md` | 集中記錄模型假設、方程式及限制 | 模型規格備忘 |
+| `docs/MODEL_NOTES.md` | 集中記錄模型假設、方程式及限制 | 模型規格備忘 |
 
 ## 5. 安裝與使用方式
 
@@ -249,22 +257,22 @@ $$
 
 ### 5.3 輸出檔案
 
-程式執行完成後會在專案根目錄產生或更新：
+程式執行完成後會在 `results/latest/` 資料夾產生或更新：
 
 | 檔案 | 內容 |
 |---|---|
-| `optimization_results.csv` | 所有溫度與壓力組合的計算結果 |
-| `pareto_results.csv` | 所有非支配操作條件 |
-| `pareto_front.png` | 氨生成量與單位能耗的整體關係，以及 Pareto 區域局部放大圖 |
-| `operating_map.png` | 溫度、壓力與氨生成量的等高填色圖 |
+| `results/latest/optimization_results.csv` | 所有溫度與壓力組合的計算結果 |
+| `results/latest/pareto_results.csv` | 所有非支配操作條件 |
+| `results/latest/pareto_front.png` | 氨生成量與單位能耗的整體關係，以及 Pareto 區域局部放大圖 |
+| `results/latest/operating_map.png` | 溫度、壓力與氨生成量的等高填色圖 |
 
-**注意：** 每次執行會覆寫上述四個同名輸出檔。若要保留不同設定的結果，請在再次執行前先將舊檔案另行備份。
+**注意：** 每次執行會覆寫 `results/latest/` 中的四個輸出檔。初期基準資料保存在 `results/baseline/`，不會被主程式覆寫。
 
 ## 6. 執行結果與分析
 
 ### 6.1 預設設定
 
-目前預設設定為：溫度 600–800 K、間隔 0.5 K；壓力 100–300 bar、間隔 5 bar；停留時間 60 s。此設定共計 16,441 組操作條件。以目前專案輸出的 `optimization_results.csv` 與 `pareto_results.csv` 核對，完整搜尋資料有 16,441 筆，Pareto 解有 9 筆。
+目前預設設定為：溫度 600–800 K、間隔 0.5 K；壓力 100–300 bar、間隔 5 bar；停留時間 60 s。此設定共計 16,441 組操作條件。以目前專案輸出的 `results/latest/optimization_results.csv` 與 `results/latest/pareto_results.csv` 核對，完整搜尋資料有 16,441 筆，Pareto 解有 9 筆。
 
 ### 6.2 Pareto 解
 
@@ -288,11 +296,11 @@ $$
 
 **Pareto 前緣與局部放大圖**
 
-![Pareto front](pareto_front.png)
+![Pareto front](results/latest/pareto_front.png)
 
 **操作條件圖**
 
-![Operating map](operating_map.png)
+![Operating map](results/latest/operating_map.png)
 
 ## 7. 模型假設與限制
 
