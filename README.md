@@ -10,9 +10,9 @@ GitHub Repository: <https://github.com/JJ0717-CheEng/Term-Project>
 
 哈伯製氨反應為可逆放熱反應：
 
-$
+$$
 \mathrm{N_2(g)+3H_2(g)\rightleftharpoons 2NH_3(g)}
-$
+$$
 
 溫度與壓力會同時影響反應平衡、反應速率及能源需求。降低溫度在熱力學上有利於放熱反應生成氨，但可能使反應速率下降；提高壓力有利於平衡往氣體莫耳數較少的氨生成方向移動，卻會增加進料壓縮功。因此，本專題將兩項互相牽制的指標納入分析：
 
@@ -37,15 +37,15 @@ $
 
 以 1 mol 氮氣及 3 mol 氫氣作為進料基準，初始不含氨。令反應進度為 $\xi$（mol reaction），則：
 
-$
+$$
 n_{N_2}=1-\xi,\qquad n_{H_2}=3-3\xi,\qquad n_{NH_3}=2\xi
-$
+$$
 
 總莫耳數為：
 
-$
+$$
 n_{total}=4-2\xi
-$
+$$
 
 因此，氨生成量為 $2\xi$ mol，氮氣單程轉化率為 $100\xi\%$。請注意：氨生成量是以 1 mol N$_2$+3 mol H$_2$ 的進料基準計算，並非以總進料莫耳數為分母的莫耳分率。
 
@@ -53,43 +53,43 @@ $
 
 假設氣體符合理想氣體行為，成分分壓為：
 
-$
+$$
 p_i=y_iP
-$
+$$
 
 其中 $y_i$ 為成分 $i$ 的莫耳分率，$P$ 為總壓力。以標準壓力 $P^\circ=1$ bar 定義無因次平衡常數：
 
-$
+$$
 K_p=\frac{(p_{NH_3}/P^\circ)^2}{(p_{N_2}/P^\circ)(p_{H_2}/P^\circ)^3}
-$
+$$
 
 反應商 $Q_p$ 使用相同定義。平衡時：
 
-$
+$$
 Q_p(\xi,P)=K_p(T)
-$
+$$
 
 程式使用數值求根方法（`scipy.optimize.brentq`）求解符合上述條件的平衡反應進度 $\xi_{eq}$。
 
 反應焓及反應熵的溫度修正採固定 $\Delta C_p$ 近似：
 
-$
+$$
 \Delta C_p=2C_{p,NH_3}-C_{p,N_2}-3C_{p,H_2}
-$
+$$
 
-$
+$$
 \Delta H^\circ(T)=\Delta H^\circ(T_{ref})+\Delta C_p(T-T_{ref})
-$
+$$
 
-$
+$$
 \Delta S^\circ(T)=\Delta S^\circ(T_{ref})+\Delta C_p\ln\left(\frac{T}{T_{ref}}\right)
-$
+$$
 
 再計算平衡常數：
 
-$
+$$
 \ln K_p(T)=\frac{\Delta S^\circ(T)}{R}-\frac{\Delta H^\circ(T)}{RT}
-$
+$$
 
 主要熱化學參數如下：
 
@@ -108,27 +108,27 @@ $
 
 程式以 Arrhenius 關係式計算有效速率常數：
 
-$
+$$
 k(T)=A_{eff}\exp\left(-\frac{E_{a,eff}}{RT}\right)
-$
+$$
 
 再使用一階接近平衡模型描述反應進度隨時間接近平衡值的現象：
 
-$
+$$
 \frac{d\xi}{dt}=k(T)(\xi_{eq}-\xi)
-$
+$$
 
 在停留時間 $\tau$ 下，出口反應進度為：
 
-$
+$$
 \xi_{out}=\xi_{eq}\left(1-e^{-k\tau}\right)
-$
+$$
 
 因此：
 
-$
+$$
 n_{NH_3,out}=2\xi_{out},\qquad X_{N_2}=100\xi_{out}\%
-$
+$$
 
 預設示範參數為 $A_{eff}=1.0\times10^6$ s$^{-1}$、$E_{a,eff}=100000$ J/mol，預設停留時間為 60 s。有效動力學參數是示範設定，並非由本專題實驗擬合，也不是經驗證的工業鐵觸媒完整速率式。
 
@@ -136,25 +136,25 @@ $
 
 **（1）理想等溫可逆壓縮功**
 
-$
+$$
 W_{comp}=n_{feed}RT_{in}\ln\left(\frac{P}{P_{in}}\right)
-$
+$$
 
 其中總進料 $n_{feed}=4$ mol、入口溫度 $T_{in}=298.15$ K、入口壓力 $P_{in}=1$ bar。
 
 **（2）進料顯熱**
 
-$
+$$
 Q_{heat}=\left(n_{N_2,feed}C_{p,N_2}+n_{H_2,feed}C_{p,H_2}\right)(T-T_{in})
-$
+$$
 
 其中 $n_{N_2,feed}=1$ mol、$n_{H_2,feed}=3$ mol，熱容量採固定近似值。
 
 **（3）單位氨產量估算能耗**
 
-$
+$$
 E_{specific}=\frac{W_{comp}+Q_{heat}}{n_{NH_3,out}}\times10^{-3}
-$
+$$
 
 分子以 J 計算，結果換算為 kJ/mol NH$_3$。若氨生成量為零，單位氨能耗沒有定義，程式會避免進行除以零的計算。
 
@@ -241,9 +241,9 @@ python main.py
 
 預設搜尋會建立 401 個溫度點及 41 個壓力點，共：
 
-$
+$$
 401\times41=16,441\text{ 組操作條件}
-$
+$$
 
 搜尋點數會隨使用者設定改變；間隔越小，計算量通常越大。
 
